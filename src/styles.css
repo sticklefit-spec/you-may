@@ -1,0 +1,560 @@
+.yahoo-dir {
+  --crimson: #c41230;
+  --crimson-dark: #8e0d22;
+  --purple: #6b2d91;
+  --purple-soft: #f6f0fb;
+  --link: #0000cc;
+  --visited: #551a8b;
+  --ink: #161616;
+  --muted: #444;
+  --line: #e4d7ef;
+  --paper: #ffffff;
+  --mark: #ffe58a;
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: Verdana, "Trebuchet MS", Geneva, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  position: relative;
+}
+
+.yahoo-dir-page {
+  min-height: 100vh;
+}
+
+.yahoo-dir-embed {
+  min-height: 480px;
+  max-height: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(80, 20, 110, 0.08);
+}
+
+.yahoo-dir *,
+.yahoo-dir *::before,
+.yahoo-dir *::after {
+  box-sizing: border-box;
+}
+
+.yahoo-dir a {
+  color: var(--link);
+  text-underline-offset: 2px;
+}
+
+.yahoo-dir a:visited {
+  color: var(--visited);
+}
+
+.yahoo-dir a:hover {
+  color: var(--crimson);
+}
+
+.yahoo-dir :focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+
+.yahoo-dir ::selection {
+  background: #f4c6d2;
+}
+
+.yahoo-dir .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.yahoo-dir .skip {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 20;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--purple);
+  padding: 8px 10px;
+  font: inherit;
+}
+
+.yahoo-dir .skip:focus {
+  top: 8px;
+}
+
+.yd-stripe {
+  height: 6px;
+  background: var(--purple);
+}
+
+.yd-wrap {
+  width: min(980px, calc(100% - 32px));
+  margin: 0 auto;
+}
+
+.yd-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0 12px;
+}
+
+.brand-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.wordmark {
+  font-family: Georgia, "Iowan Old Style", Palatino, "Palatino Linotype", serif;
+  font-size: 42px;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.wordmark a,
+.wordmark a:visited {
+  color: var(--crimson);
+  text-decoration: none;
+}
+
+.wordmark span {
+  color: var(--purple);
+}
+
+.homage {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.search-form {
+  position: relative;
+}
+
+.search-row {
+  display: flex;
+  gap: 8px;
+}
+
+.yahoo-dir .search-row input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 12px;
+  border: 2px solid var(--purple);
+  border-radius: 2px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.yahoo-dir .search-row input[type="search"]::placeholder {
+  color: #666;
+}
+
+.search-btn {
+  appearance: none;
+  border: 1px solid var(--crimson-dark);
+  background: var(--crimson);
+  color: #fff;
+  font-family: Verdana, "Trebuchet MS", Geneva, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 10px 16px;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.search-btn:hover {
+  background: #a30f28;
+}
+
+.scope {
+  border: 0;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.scope label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.scope input {
+  accent-color: var(--purple);
+  width: 16px;
+  height: 16px;
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.quick button {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.quick button:hover {
+  color: var(--crimson);
+}
+
+.quick a[aria-current="page"] {
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.hint {
+  margin-left: auto;
+  color: #555;
+}
+
+.suggest {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 6;
+  background: #fff;
+  border: 1px solid #d3bfe4;
+  box-shadow: 0 12px 28px rgba(50, 20, 70, 0.12);
+  padding: 10px 12px 12px;
+  max-height: min(420px, 70vh);
+  overflow: auto;
+}
+
+.suggest-block + .suggest-block {
+  margin-top: 8px;
+}
+
+.suggest-label {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--purple);
+  text-transform: uppercase;
+}
+
+.suggest ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.suggest li {
+  padding: 4px 0;
+}
+
+.suggest-path {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.suggest-empty,
+.suggest-all {
+  margin: 8px 0 0;
+}
+
+.suggest-all {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--link);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+
+.yd-main {
+  padding: 18px 0 8px;
+  outline: none;
+}
+
+.yahoo-dir h1,
+.yahoo-dir h2 {
+  font-family: Georgia, "Iowan Old Style", Palatino, "Palatino Linotype", serif;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 8px;
+}
+
+.yahoo-dir h1 {
+  font-size: 32px;
+}
+
+.yahoo-dir h2 {
+  font-size: 20px;
+}
+
+.lede,
+.section-note,
+.note,
+.empty {
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+
+.crumbs {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+
+.crumbs .sep,
+.path-crumbs .sep {
+  color: #666;
+}
+
+.dir-grid {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(7, auto);
+  grid-auto-flow: column;
+  gap: 18px 40px;
+}
+
+.cat-block h2 {
+  font-family: Verdana, "Trebuchet MS", Geneva, sans-serif;
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+
+.cat-block h2 a {
+  font-weight: 700;
+}
+
+.count {
+  margin-left: 6px;
+  color: var(--purple);
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.home-line {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #222;
+}
+
+.block {
+  margin: 22px 0;
+}
+
+.subcats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  columns: 2;
+  column-gap: 32px;
+}
+
+.subcats li {
+  break-inside: avoid;
+  margin: 0 0 7px;
+}
+
+.site-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.site-list.numbered {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+
+.site {
+  padding: 12px 0;
+  border-top: 1px solid #eee6f4;
+}
+
+.site-title {
+  font-size: 16px;
+}
+
+.site-title a {
+  font-weight: 700;
+}
+
+.site-desc {
+  margin: 4px 0;
+  color: #222;
+}
+
+.site-url {
+  color: #5c4a66;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.site-cat {
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+.badges {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  border-radius: 2px;
+  padding: 0 5px;
+  line-height: 1.6;
+}
+
+.badge-cool {
+  color: var(--purple);
+  background: #f3e8ff;
+  border: 1px solid #c9a6e8;
+}
+
+.badge-new {
+  color: #9d1028;
+  background: #ffe8ec;
+  border: 1px solid #f0b3c0;
+}
+
+.year {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.yahoo-dir mark {
+  background: var(--mark);
+  color: inherit;
+  padding: 0 1px;
+}
+
+.cat-matches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cat-matches li {
+  padding: 6px 0;
+  border-top: 1px solid #eee6f4;
+}
+
+.random-card {
+  border: 1px solid var(--line);
+  background: var(--purple-soft);
+  padding: 18px 18px 16px;
+  max-width: 640px;
+}
+
+.random-card h2 {
+  font-size: 26px;
+}
+
+.random-card .search-btn {
+  margin-top: 8px;
+}
+
+.yd-foot {
+  margin-top: 28px;
+  padding: 16px 0 28px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.yd-foot p {
+  margin: 0 0 8px;
+}
+
+.foot-links {
+  margin-top: 8px;
+}
+
+@media (max-width: 720px) {
+  .yahoo-dir {
+    font-size: 16px;
+  }
+
+  .yd-wrap {
+    width: min(980px, calc(100% - 24px));
+  }
+
+  .wordmark {
+    font-size: 34px;
+  }
+
+  .search-row {
+    flex-direction: column;
+  }
+
+  .search-btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .yahoo-dir .search-row input[type="search"] {
+    min-height: 44px;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .dir-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+
+  .subcats {
+    columns: 1;
+  }
+
+  .yahoo-dir h1 {
+    font-size: 28px;
+  }
+}

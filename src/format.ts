@@ -21,6 +21,13 @@ export function displayUrl(url: string): string {
   }
 }
 
+/** Wayback Machine snapshot from 2000, used as the Cached link on reconstructed Google results. */
+export function cachedUrl(url: string): string | null {
+  const safe = safeHttpUrl(url);
+  if (!safe) return null;
+  return `https://web.archive.org/web/2000/${safe}`;
+}
+
 export type HighlightPart = {
   text: string;
   match: boolean;

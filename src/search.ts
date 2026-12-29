@@ -6,7 +6,14 @@ import {
   listings,
   type IndexedCategory,
 } from "./data/directory";
-import type { Listing } from "./types";
+import {
+  allGoogleCategories,
+  getGoogleCategory,
+  googleEntries,
+  googlePathLabel,
+  type IndexedGoogleCategory,
+} from "./data/google2000";
+import type { GoogleEntry, Listing, SearchSource } from "./types";
 
 export type CategoryHit = {
   key: string;
@@ -29,6 +36,27 @@ export type SearchResults = {
   sites: SiteHit[];
   totalCategories: number;
   totalSites: number;
+};
+
+export type GoogleHit = {
+  entry: GoogleEntry;
+  score: number;
+};
+
+export type GoogleSearchResults = {
+  query: string;
+  pages: GoogleHit[];
+  totalPages: number;
+  categories: CategoryHit[];
+  totalCategories: number;
+};
+
+export type CombinedSearchResults = {
+  query: string;
+  scope: string;
+  source: SearchSource;
+  yahoo: SearchResults | null;
+  google: GoogleSearchResults | null;
 };
 
 export type SearchLimits = {
@@ -227,5 +255,126 @@ export function searchDirectory(
     sites: siteHits.slice(0, siteLimit),
     totalCategories: categoryHits.length,
     totalSites: siteHits.length,
+  };
+}
+
+function googleCategoryHaystack(category: IndexedGoogleCategory): string {
+  return [
+    category.node.name,
+    category.namePath.join(" "),
+    category.key.replace(/-/g, " "),
+    category.node.description ?? "",
+  ].join(" ");
+}
+
+function googleEntryHaystack(entry: GoogleEntry): string {
+  return [
+    entry.title,
+    entry.snippet,
+    entry.url,
+    ...(entry.aka ?? []),
+    googlePathLabel(entry.path),
+    entry.path.join(" ").replace(/-/g, " "),
+  ].join(" ");
+}
+
+function scoreGoogleEntry(entry: GoogleEntry, query: string, tokens: string[]): number {
+  let score = phraseScore(entry.title, query);
+  const akaHit = (entry.aka ?? []).some((alias) => norm(alias) === norm(query) && norm(query).length > 0);
+  if (akaHit) score += 1500;
+  const category = getGoogleCategory(entry.path.join("/"));
+  if (category && norm(category.node.name) === norm(query) && norm(query).length > 0) score += 700;
+
+  for (const token of tokens) {
+    if (wordHit(entry.title, token)) score += 180;
+    else if (entry.title.toLowerCase().includes(token)) score += 90;
+    if ((entry.aka ?? []).some((alias) => alias.toLowerCase().includes(token))) score += 70;
+    if (category && wordHit(category.namePath.join(" "), token)) score += 40;
+    if (entry.snippet.toLowerCase().includes(token)) score += 25;
+    if (entry.url.toLowerCase().includes(token)) score += 15;
+  }
+  return score;
+}
+
+function scoreGoogleCategory(category: IndexedGoogleCategory, query: string, tokens: string[]): number {
+  let score = phraseScore(category.node.name, query);
+  if (norm(category.namePath.join(" ")) === norm(query)) score += 1600;
+  for (const token of tokens) {
+    if (wordHit(category.node.name, token)) score += 220;
+    if (wordHit(category.namePath.join(" "), token)) score += 80;
+    if ((category.node.description ?? "").toLowerCase().includes(token)) score += 20;
+  }
+  if (tokens.every((token) => wordHit(category.node.name, token) || norm(category.node.name).includes(norm(token)))) {
+    score += 120;
+  }
+  return score;
+}
+
+export function searchGoogle(query: string, limits: SearchLimits = {}): GoogleSearchResults {
+  const trimmed = query.trim().slice(0, 200);
+  const tokens = tokensOf(trimmed);
+  const categoryLimit = limits.categoryLimit ?? 12;
+  const siteLimit = limits.siteLimit ?? 50;
+
+  if (!trimmed || tokens.length === 0) {
+    return {
+      query: trimmed,
+      pages: [],
+      totalPages: 0,
+      categories: [],
+      totalCategories: 0,
+    };
+  }
+
+  const categoryHits: CategoryHit[] = [];
+  for (const category of allGoogleCategories()) {
+    const haystack = googleCategoryHaystack(category);
+    if (!allTokensHit(haystack, tokens)) continue;
+    const score = scoreGoogleCategory(category, trimmed, tokens);
+    if (score <= 0) continue;
+    categoryHits.push({
+      key: category.key,
+      namePath: category.namePath,
+      href: `#/google/${category.key}`,
+      see: false,
+      score,
+    });
+  }
+
+  const pageHits: GoogleHit[] = [];
+  for (const entry of googleEntries) {
+    const haystack = googleEntryHaystack(entry);
+    if (!allTokensHit(haystack, tokens)) continue;
+    const score = scoreGoogleEntry(entry, trimmed, tokens);
+    if (score <= 0) continue;
+    pageHits.push({ entry, score });
+  }
+
+  categoryHits.sort(
+    (a, b) => b.score - a.score || a.namePath.join(" ").localeCompare(b.namePath.join(" ")),
+  );
+  pageHits.sort((a, b) => b.score - a.score || a.entry.title.localeCompare(b.entry.title));
+
+  return {
+    query: trimmed,
+    pages: pageHits.slice(0, siteLimit),
+    totalPages: pageHits.length,
+    categories: categoryHits.slice(0, categoryLimit),
+    totalCategories: categoryHits.length,
+  };
+}
+
+export function searchCombined(
+  query: string,
+  scope: string,
+  source: SearchSource,
+  limits: SearchLimits = {},
+): CombinedSearchResults {
+  return {
+    query: query.trim().slice(0, 200),
+    scope,
+    source,
+    yahoo: source === "google" ? null : searchDirectory(query, scope, limits),
+    google: source === "yahoo" ? null : searchGoogle(query, limits),
   };
 }

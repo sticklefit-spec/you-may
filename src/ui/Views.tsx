@@ -10,13 +10,15 @@ import {
   topLevel,
   type IndexedCategory,
 } from "../data/directory";
-import type { Listing } from "../types";
-import type { SearchResults } from "../search";
+import type { Listing, SearchSource } from "../types";
+import type { CombinedSearchResults, SearchResults } from "../search";
 import { buildSearchHash } from "../routing";
 import { Crumbs } from "./Crumbs";
 import { Highlight } from "./Highlight";
 import { Badges, SiteList, SiteRow } from "./SiteList";
 import { displayUrl, safeHttpUrl } from "../format";
+import { GoogleResultsList, GoogleWordmark } from "./GoogleResults";
+import { googleEntries } from "../data/google2000";
 
 export function HomeView() {
   return (
@@ -25,6 +27,8 @@ export function HomeView() {
       <h1>Categories</h1>
       <p className="lede">
         Fourteen top headings, filed by hand. Choose a category, or search across {listings.length} sites.
+        In 2000 Yahoo added web results from Google; switch the search source, or browse the{" "}
+        <a href="#/google">Google Directory</a> reconstruction of {googleEntries.length} pages.
       </p>
       <ul className="dir-grid">
         {topLevel.map((category) => (
@@ -121,10 +125,29 @@ export function CategoryView({ path }: { path: string[] }) {
 export function SearchView({
   results,
   query,
+  source,
 }: {
-  results: SearchResults;
+  results: CombinedSearchResults;
+  query: string;
+  source: SearchSource;
+}) {
+  if (source === "google") {
+    return <GoogleSearchView results={results} query={query} />;
+  }
+  if (source === "both") {
+    return <BothSearchView results={results} query={query} />;
+  }
+  return <YahooSearchView results={results.yahoo} query={query} />;
+}
+
+function YahooSearchView({
+  results,
+  query,
+}: {
+  results: SearchResults | null;
   query: string;
 }) {
+  if (!results) return null;
   const scopeCategory = results.scope === "all" ? null : getCategory(results.scope);
   const scopeLabel = scopeCategory ? scopeCategory.namePath.join(" : ") : "all of Yahoo! Directory";
   const shownSites = results.sites;
@@ -179,13 +202,118 @@ export function SearchView({
             {hidden > 0 ? <p className="note">Showing the first {shownSites.length} site matches.</p> : null}
             {results.scope !== "all" && results.totalSites === 0 && results.totalCategories === 0 ? (
               <p>
-                <a href={buildSearchHash(query, "all")}>Search all of Yahoo! Directory</a>
+                <a href={buildSearchHash(query, "all", "yahoo")}>Search all of Yahoo! Directory</a>
               </p>
             ) : null}
           </section>
         </>
       ) : null}
     </>
+  );
+}
+
+function BothSearchView({
+  results,
+  query,
+}: {
+  results: CombinedSearchResults;
+  query: string;
+}) {
+  const yahoo = results.yahoo;
+  const google = results.google;
+  return (
+    <>
+      <Crumbs path={[]} trailing="Search" />
+      <h1>Search results</h1>
+      <p className="lede">
+        Yahoo in 2000: directory matches first, then web pages. Google never acquired Yahoo; in June 2000
+        Yahoo chose Google as its default search provider.
+      </p>
+      {query.trim() && yahoo ? (
+        <>
+          <section className="block">
+            <h2>Yahoo! Category Matches{yahoo.totalCategories ? ` (${yahoo.totalCategories})` : ""}</h2>
+            {yahoo.categories.length === 0 ? (
+              <p className="empty">No category matches.</p>
+            ) : (
+              <ul className="cat-matches">
+                {yahoo.categories.map((hit) => (
+                  <li key={hit.key}>
+                    <a href={hit.href}>
+                      <Highlight text={hit.namePath.join(" : ")} query={query} />
+                      {hit.see ? "@" : ""}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="block">
+            <h2>Yahoo! Site Matches{yahoo.totalSites ? ` (${yahoo.totalSites})` : ""}</h2>
+            {yahoo.sites.length === 0 ? (
+              <p className="empty">No site matches.</p>
+            ) : (
+              <ol className="site-list numbered">
+                {yahoo.sites.map((hit) => (
+                  <SiteRow key={hit.listing.id} listing={hit.listing} query={query} />
+                ))}
+              </ol>
+            )}
+          </section>
+        </>
+      ) : (
+        <p className="lede">Type a word to search the directory and the reconstructed web index.</p>
+      )}
+      {query.trim() && google ? (
+        <section className="block web-pages">
+          <h2>
+            Web Pages
+            <span className="powered">
+              Powered by <GoogleWordmark compact />
+            </span>
+          </h2>
+          <GoogleResultsList pages={google.pages} query={query} total={google.totalPages} />
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+function GoogleSearchView({
+  results,
+  query,
+}: {
+  results: CombinedSearchResults;
+  query: string;
+}) {
+  const google = results.google;
+  return (
+    <div className="g-page">
+      <div className="g-page-head">
+        <a href="#/google" className="g-page-logo">
+          <GoogleWordmark />
+        </a>
+        <p className="g-page-note">
+          Reconstructed Google Web Search, circa 2000. Not Google&apos;s actual index.
+        </p>
+      </div>
+      {google && google.categories.length > 0 && query.trim() ? (
+        <p className="g-related">
+          Related directory categories:{" "}
+          {google.categories.slice(0, 5).map((hit, index) => (
+            <span key={hit.key}>
+              {index > 0 ? " · " : ""}
+              <a href={hit.href}>{hit.namePath.join(" : ")}</a>
+            </span>
+          ))}
+        </p>
+      ) : null}
+      {query.trim() && google ? (
+        <GoogleResultsList pages={google.pages} query={query} total={google.totalPages} />
+      ) : (
+        <p className="lede">Type a word to search the reconstructed 2000 Google index.</p>
+      )}
+    </div>
   );
 }
 

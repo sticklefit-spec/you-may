@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import "./styles.css";
 import { canonicalKey, getCategory, listingById, listings, randomListing } from "./data/directory";
-import { buildSearchHash, parseHash, randomHash } from "./routing";
-import { searchDirectory } from "./search";
-import type { Route } from "./types";
+import { googleEntries, googleEntryById, similarGoogleEntries } from "./data/google2000";
+import { buildSearchHash, parseHash, parseSource, randomHash } from "./routing";
+import { searchCombined } from "./search";
+import type { Route, SearchSource } from "./types";
 import { DirectoryHeader, type ScopeChoice } from "./ui/Header";
+import { GoogleDirectoryView } from "./ui/GoogleDirectory";
+import { GoogleResult, GoogleWordmark } from "./ui/GoogleResults";
 import {
   CategoryView,
   CoolView,
@@ -20,22 +23,33 @@ export type YahooDirectorySearchProps = {
   className?: string;
   /** When false, the document title is left alone. Defaults to true for `page` and false for `embed`. */
   manageTitle?: boolean;
+  /**
+   * Default search source when the hash does not name one.
+   * `yahoo` is the directory, `google` is the reconstructed 2000 web index, `both` is Yahoo in 2000.
+   */
+  source?: SearchSource;
 };
 
-function readRoute(): Route {
+function readRoute(defaultSource: SearchSource): Route {
   if (typeof window === "undefined") return { type: "home" };
-  return parseHash(window.location.hash);
+  return parseHash(window.location.hash, defaultSource);
 }
 
 function titleFor(route: Route): string {
   if (route.type === "home") return "Directory! — Yahoo! Directory index";
   if (route.type === "search") {
     const q = route.q.trim();
+    if (route.source === "google") return q ? `${q} — Google Web Search (2000)` : "Google Web Search (2000)";
+    if (route.source === "both") return q ? `${q} — Directory! and web search` : "Search — Directory!";
     return q ? `${q} — Directory! search` : "Search — Directory!";
   }
   if (route.type === "cool") return "Cool Links — Directory!";
   if (route.type === "new") return "What's New — Directory!";
   if (route.type === "random") return "Random Link — Directory!";
+  if (route.type === "google") {
+    return route.path.length === 0 ? "Google Directory — Directory!" : `${route.path.at(-1)} — Google Directory`;
+  }
+  if (route.type === "similar") return "Similar pages — Google Web Search (2000)";
   const category = getCategory(route.path.join("/"));
   return category ? `${category.node.name} — Directory!` : "Not in the directory — Directory!";
 }
@@ -44,18 +58,24 @@ export function YahooDirectorySearch({
   variant = "page",
   className,
   manageTitle,
+  source: sourceProp,
 }: YahooDirectorySearchProps) {
-  const [route, setRoute] = useState<Route>(readRoute);
+  const defaultSource = parseSource(sourceProp, "yahoo");
+  const [route, setRoute] = useState<Route>(() => readRoute(defaultSource));
+  const [source, setSource] = useState<SearchSource>(() => {
+    const initial = readRoute(defaultSource);
+    return initial.type === "search" ? initial.source : defaultSource;
+  });
   const [draft, setDraft] = useState(() => {
-    const initial = readRoute();
+    const initial = readRoute(defaultSource);
     return initial.type === "search" ? initial.q : "";
   });
   const [preferCategoryScope, setPreferCategoryScope] = useState(() => {
-    const initial = readRoute();
+    const initial = readRoute(defaultSource);
     return initial.type === "search" && initial.scope !== "all";
   });
   const [lastCategory, setLastCategory] = useState<string | null>(() => {
-    const initial = readRoute();
+    const initial = readRoute(defaultSource);
     return initial.type === "category" ? initial.path.join("/") : null;
   });
 
@@ -64,23 +84,31 @@ export function YahooDirectorySearch({
   const mainId = useId();
   const shouldTitle = manageTitle ?? variant === "page";
 
-  const navigate = useCallback((to: string, mode: "push" | "replace" = "push") => {
-    const url = to.startsWith("#") ? to : `#${to}`;
-    if (mode === "replace") history.replaceState(null, "", url);
-    else history.pushState(null, "", url);
-    const next = parseHash(url);
-    setRoute(next);
-    if (next.type === "search") setDraft(next.q);
-    else if (mode === "push") setDraft("");
-  }, []);
+  const navigate = useCallback(
+    (to: string, mode: "push" | "replace" = "push") => {
+      const url = to.startsWith("#") ? to : `#${to}`;
+      if (mode === "replace") history.replaceState(null, "", url);
+      else history.pushState(null, "", url);
+      const next = parseHash(url, defaultSource);
+      setRoute(next);
+      if (next.type === "search") {
+        setDraft(next.q);
+        setSource(next.source);
+      } else if (mode === "push") {
+        setDraft("");
+      }
+    },
+    [defaultSource],
+  );
 
   useEffect(() => {
     const sync = () => {
-      const next = parseHash(window.location.hash);
+      const next = parseHash(window.location.hash, defaultSource);
       setRoute(next);
       if (next.type === "search") {
         setDraft(next.q);
         setPreferCategoryScope(next.scope !== "all");
+        setSource(next.source);
       } else {
         setDraft("");
       }
@@ -91,7 +119,7 @@ export function YahooDirectorySearch({
       window.removeEventListener("hashchange", sync);
       window.removeEventListener("popstate", sync);
     };
-  }, []);
+  }, [defaultSource]);
 
   useEffect(() => {
     if (route.type !== "category") return;
@@ -120,12 +148,16 @@ export function YahooDirectorySearch({
 
   const scrollKey =
     route.type === "search"
-      ? `search:${route.scope}`
+      ? `search:${route.scope}:${route.source}`
       : route.type === "category"
         ? `category:${route.path.join("/")}`
-        : route.type === "random"
-          ? `random:${route.id ?? ""}`
-          : route.type;
+        : route.type === "google"
+          ? `google:${route.path.join("/")}`
+          : route.type === "similar"
+            ? `similar:${route.id}`
+          : route.type === "random"
+            ? `random:${route.id ?? ""}`
+            : route.type;
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -160,8 +192,9 @@ export function YahooDirectorySearch({
   }, [route, lastCategory]);
 
   const showScopeToggle =
-    route.type === "category" ||
-    (route.type === "search" && (route.scope !== "all" || Boolean(scopeCategoryKey)));
+    source !== "google" &&
+    (route.type === "category" ||
+      (route.type === "search" && (route.scope !== "all" || Boolean(scopeCategoryKey))));
 
   const categoryLabel =
     showScopeToggle && scopeCategoryKey
@@ -174,14 +207,14 @@ export function YahooDirectorySearch({
 
   const results = useMemo(() => {
     if (route.type !== "search") return null;
-    return searchDirectory(route.q, route.scope);
+    return searchCombined(route.q, route.scope, route.source);
   }, [route]);
 
   const suggestions = useMemo(() => {
     if (route.type === "search") return null;
     if (draft.trim().length < 2) return null;
-    return searchDirectory(draft, activeScope, { categoryLimit: 4, siteLimit: 5 });
-  }, [draft, activeScope, route.type]);
+    return searchCombined(draft, activeScope, source, { categoryLimit: 4, siteLimit: 5 });
+  }, [draft, activeScope, route.type, source]);
 
   const submitSearch = useCallback(() => {
     const query = draft.trim();
@@ -189,16 +222,18 @@ export function YahooDirectorySearch({
       inputRef.current?.focus();
       return;
     }
-    const scope = preferCategoryScope && scopeCategoryKey && categoryLabel ? scopeCategoryKey : "all";
-    navigate(buildSearchHash(query, scope), route.type === "search" ? "replace" : "push");
-  }, [draft, preferCategoryScope, scopeCategoryKey, categoryLabel, navigate, route.type]);
+    const scope =
+      source !== "google" && preferCategoryScope && scopeCategoryKey && categoryLabel
+        ? scopeCategoryKey
+        : "all";
+    navigate(buildSearchHash(query, scope, source), route.type === "search" ? "replace" : "push");
+  }, [draft, preferCategoryScope, scopeCategoryKey, categoryLabel, navigate, route.type, source]);
 
   const onDraft = useCallback(
     (value: string) => {
       setDraft(value);
       if (route.type === "search") {
-        const scope = route.scope;
-        navigate(buildSearchHash(value, scope), "replace");
+        navigate(buildSearchHash(value, route.scope, route.source), "replace");
       }
     },
     [route, navigate],
@@ -209,10 +244,20 @@ export function YahooDirectorySearch({
       setPreferCategoryScope(choice === "category");
       if (route.type === "search") {
         const scope = choice === "category" && scopeCategoryKey ? scopeCategoryKey : "all";
-        navigate(buildSearchHash(draft.trim(), scope), "replace");
+        navigate(buildSearchHash(draft.trim(), scope, route.source), "replace");
       }
     },
     [route, scopeCategoryKey, draft, navigate],
+  );
+
+  const onSource = useCallback(
+    (next: SearchSource) => {
+      setSource(next);
+      if (route.type === "search") {
+        navigate(buildSearchHash(draft.trim() || route.q, route.scope, next), "replace");
+      }
+    },
+    [route, draft, navigate],
   );
 
   const onRandom = useCallback(() => {
@@ -223,20 +268,61 @@ export function YahooDirectorySearch({
   const randomListingValue =
     route.type === "random" && route.id ? (listingById(route.id) ?? null) : null;
 
-  const quick = route.type === "cool" ? "cool" : route.type === "new" ? "new" : null;
+  const quick =
+    route.type === "cool" ? "cool" : route.type === "new" ? "new" : route.type === "google" ? "google" : null;
 
   let body = <HomeView />;
   if (route.type === "category") body = <CategoryView path={route.path} />;
-  else if (route.type === "search" && results) body = <SearchView results={results} query={route.q} />;
-  else if (route.type === "cool") body = <CoolView />;
+  else if (route.type === "search" && results) {
+    body = <SearchView results={results} query={route.q} source={route.source} />;
+  } else if (route.type === "cool") body = <CoolView />;
   else if (route.type === "new") body = <NewView />;
+  else if (route.type === "google") body = <GoogleDirectoryView path={route.path} />;
+  else if (route.type === "similar") {
+    const entry = googleEntryById(route.id);
+    const similar = entry ? similarGoogleEntries(entry, 12) : [];
+    body = (
+      <div className="g-page">
+        <div className="g-page-head">
+          <a href="#/google" className="g-page-logo">
+            <GoogleWordmark />
+          </a>
+          <p className="g-page-note">Similar pages from the reconstructed 2000 Google index.</p>
+        </div>
+        {entry ? (
+          <>
+            <p className="lede">
+              Pages similar to <strong>{entry.title}</strong>
+              {similar.length ? ` — ${similar.length} related ${similar.length === 1 ? "page" : "pages"}` : ""}.
+            </p>
+            {similar.length === 0 ? (
+              <p className="empty">No similar pages in this reconstruction.</p>
+            ) : (
+              similar.map((item) => <GoogleResult key={item.id} entry={item} query="" />)
+            )}
+          </>
+        ) : (
+          <p className="empty">That page is not in the reconstructed index.</p>
+        )}
+      </div>
+    );
+  }
   else if (route.type === "random") {
     body = <RandomView listing={randomListingValue} onAnother={onRandom} />;
   }
 
   const status =
     route.type === "search" && results
-      ? `${results.totalCategories} category matches and ${results.totalSites} site matches for ${route.q}`
+      ? [
+          results.yahoo
+            ? `${results.yahoo.totalCategories} category matches and ${results.yahoo.totalSites} site matches`
+            : null,
+          results.google
+            ? `${results.google.totalPages} web ${results.google.totalPages === 1 ? "page" : "pages"}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(", ") + ` for ${route.q}`
       : "";
 
   const classes = ["yahoo-dir", variant === "embed" ? "yahoo-dir-embed" : "yahoo-dir-page", className]
@@ -259,6 +345,8 @@ export function YahooDirectorySearch({
         onSubmit={submitSearch}
         scopeChoice={scopeChoice}
         onScope={onScope}
+        source={route.type === "search" ? route.source : source}
+        onSource={onSource}
         categoryLabel={categoryLabel}
         inputRef={inputRef}
         suggestions={suggestions}
@@ -272,10 +360,16 @@ export function YahooDirectorySearch({
         </main>
         <footer className="yd-foot">
           <p>
-            Directory! is an unofficial homage to the Yahoo! Directory of 1994–1999, the hand-built index of
-            the web from before Yahoo partnered with a search engine in 2000. This is a curated educational
-            index of {listings.length} enduring sites, not the original directory and not affiliated with
-            Yahoo.
+            Directory! is an unofficial homage to the Yahoo! Directory of 1994–1999. This is a curated
+            educational index of {listings.length} enduring sites, not the original directory and not
+            affiliated with Yahoo.
+          </p>
+          <p>
+            Google never acquired Yahoo. In June 2000 Yahoo chose Google as its default web-search provider,
+            and Yahoo results carried “Powered by Google.” Google never published its crawl database. The{" "}
+            {googleEntries.length} pages in the Google Web Search (2000) index and the Google Directory are a
+            curated reconstruction of real sites from around 1998–2000, not Google&apos;s actual index and not
+            affiliated with Google.
           </p>
           <p>
             An @ beside a name is a cross-reference, just as it was in the original directory.
@@ -286,6 +380,8 @@ export function YahooDirectorySearch({
             <a href="#/cool">Cool Links</a>
             <span aria-hidden="true"> · </span>
             <a href="#/new">What&apos;s New</a>
+            <span aria-hidden="true"> · </span>
+            <a href="#/google">Google Directory</a>
           </p>
         </footer>
       </div>
@@ -295,4 +391,3 @@ export function YahooDirectorySearch({
     </div>
   );
 }
-

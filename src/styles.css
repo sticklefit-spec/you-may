@@ -514,6 +514,114 @@
   margin-top: 8px;
 }
 
+.source-toggle {
+  margin-top: 12px;
+}
+
+.web-pages h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.powered {
+  font-family: Verdana, "Trebuchet MS", Geneva, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.g-logo {
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-size: 42px;
+  line-height: 1;
+}
+
+.g-logo-compact {
+  font-size: 16px;
+  letter-spacing: -0.03em;
+}
+
+.g-b { color: #1a0dab; }
+.g-r { color: #d93025; }
+.g-y { color: #f9ab00; }
+.g-g { color: #188038; }
+
+.g-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px 20px;
+  margin-bottom: 12px;
+}
+
+.g-page-logo {
+  text-decoration: none;
+}
+
+.g-page-note,
+.g-stats,
+.g-recon,
+.g-related {
+  color: #444;
+  font-size: 13px;
+}
+
+.g-result {
+  margin: 0 0 18px;
+}
+
+.g-title {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 18px;
+  font-weight: 400;
+  margin: 0 0 2px;
+}
+
+.g-title a,
+.g-title a:visited {
+  color: #1a0dab;
+}
+
+.g-snippet {
+  margin: 0;
+  color: #222;
+  font-size: 14px;
+}
+
+.g-meta {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+
+.g-url {
+  color: #188038;
+}
+
+.g-cat {
+  color: #666;
+}
+
+.g-dir-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.g-dir-label {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 22px;
+  color: #444;
+}
+
+.g-dir-grid {
+  grid-template-rows: repeat(8, auto);
+}
+
 @media (max-width: 720px) {
   .yahoo-dir {
     font-size: 16px;
